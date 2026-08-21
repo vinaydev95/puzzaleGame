@@ -1,0 +1,102 @@
+# Arrow Puzzle - Zen Logic App
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script type="module" src="/@vite/client"></script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="description" content="Arrow Puzzle: Mind-bending Zen Logic Mobile App with 100+ levels, Zen Garden builder, brain IQ stats, and cosmetic skins.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ArrowPuzzle">
+  
+  <title>Arrow Puzzle - Zen Logic App</title>
+  
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg">
+  
+  <!-- Google Fonts: Outfit & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- CSS Stylesheets -->
+  <link rel="stylesheet" href="./src/styles/main.css">
+  <link rel="stylesheet" href="./src/styles/themes.css">
+  <link rel="stylesheet" href="./src/styles/app-shell.css">
+  <link rel="stylesheet" href="./src/styles/board.css">
+  <link rel="stylesheet" href="./src/styles/garden.css">
+  <link rel="stylesheet" href="./src/styles/modals.css">
+</head>
+<body class="theme-obsidian">
+  <!-- Dynamic Fullscreen FX Canvas Overlay -->
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- Mobile App Frame Container -->
+  <div id="app-wrapper">
+    <!-- Simulated Phone Frame Header (Desktop Only) -->
+    <div id="desktop-phone-header">
+      <span class="phone-notch"></span>
+      <div class="phone-actions">
+        <button id="btn-toggle-frame" class="icon-btn-micro" title="Toggle Phone Frame View">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Native Mobile App Shell -->
+    <div id="app" class="mobile-shell">
+      <!-- Screen Views Container -->
+      <main id="view-container">
+        <!-- Play / Campaign Screen -->
+        <section id="view-play" class="screen-view active">
+          <!-- Dynamic Header HUD -->
+          <header id="header-hud" class="hud-bar"></header>
+
+          <!-- Board Play Area -->
+          <div id="board-container" class="board-wrapper">
+            <div id="combo-banner" class="combo-banner hidden">
+              <span class="combo-text">COMBO</span>
+              <span id="combo-multiplier" class="combo-num">x2</span>
+            </div>
+            
+            <div id="board-grid" class="board-grid"></div>
+            
+            <div id="board-footer-tools" class="footer-tools"></div>
+          </div>
+        </section>
+
+        <!-- Zen Garden Diorama Screen -->
+        <section id="view-garden" class="screen-view"></section>
+
+        <!-- Daily Challenge Screen -->
+        <section id="view-daily" class="screen-view"></section>
+
+        <!-- Shop & Customization Screen -->
+        <section id="view-shop" class="screen-view"></section>
+
+        <!-- Zen Season Pass Screen -->
+        <section id="view-pass" class="screen-view"></section>
+
+        <!-- Profile & Brain IQ Screen -->
+        <section id="view-profile" class="screen-view"></section>
+
+        <!-- Custom Level Builder Screen -->
+        <section id="view-builder" class="screen-view"></section>
+      </main>
+
+      <!-- Native Bottom Navigation Bar -->
+      <nav id="bottom-nav" class="bottom-nav-bar"></nav>
+    </div>
+  </div>
+
+  <!-- Modal Mount Overlays -->
+  <div id="modal-container" class="modal-overlay hidden"></div>
+
+  <!-- Main JavaScript Entry Point -->
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="maskable-bg" x1="64" y1="48" x2="448" y2="464" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#17263f"/>
+      <stop offset="0.52" stop-color="#0d1728"/>
+      <stop offset="1" stop-color="#070b13"/>
+    </linearGradient>
+    <linearGradient id="maskable-arrow" x1="256" y1="174" x2="256" y2="338" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#62cfff"/>
+    </linearGradient>
+    <filter id="maskable-shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#111827" flood-opacity="0.42"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#maskable-bg)"/>
+  <circle cx="108" cy="112" r="42" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="408" cy="116" r="30" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="402" cy="402" r="54" fill="#ffffff" fill-opacity="0.06"/>
+  <circle cx="106" cy="398" r="27" fill="#ffffff" fill-opacity="0.06"/>
+
+  <g filter="url(#maskable-shadow)">
+    <rect x="142" y="142" width="228" height="228" rx="58" fill="#101a2d" fill-opacity="0.96" stroke="#9fa9ff" stroke-opacity="0.32" stroke-width="7"/>
+    <path d="M256 174L330 258H284V338H228V258H182L256 174Z" fill="url(#maskable-arrow)"/>
+  </g>
+</svg>

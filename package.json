@@ -1,0 +1,34 @@
+{
+  "name": "arrow-puzzle",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/engine.test.js tests/game-state.test.js",
+    "mobile:sync": "npm run build && cap sync",
+    "mobile:assets": "capacitor-assets generate --android --ios --iconBackgroundColor \"#070b13\" --iconBackgroundColorDark \"#070b13\" --splashBackgroundColor \"#070b13\" --splashBackgroundColorDark \"#070b13\"",
+    "mobile:android": "npm run mobile:sync && cap open android",
+    "mobile:ios": "npm run mobile:sync && cap open ios"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.5.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "vite": "^6.2.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.5.0",
+    "@capacitor/core": "^8.5.0",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/ios": "^8.5.0",
+    "@capacitor/preferences": "^8.0.1",
+    "@capacitor/status-bar": "^8.0.3",
+    "lucide-react": "^1.33.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-icons": "^5.7.0"
+  }
+}

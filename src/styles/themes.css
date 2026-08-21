@@ -1,0 +1,158 @@
+/* ==========================================================================
+   ARROW PUZZLE - 5 LUXURY THEME PRESETS
+   ========================================================================== */
+
+/* 1. Theme Obsidian (Default OLED Cyber Dark) */
+.theme-obsidian {
+  --bg-primary: #070b13;
+  --bg-secondary: #0e1625;
+  --bg-card: rgba(19, 30, 49, 0.76);
+  --bg-card-solid: #152137;
+  --bg-glass: rgba(10, 16, 28, 0.88);
+  --border-color: rgba(226, 232, 240, 0.1);
+  --border-glow: rgba(124, 124, 255, 0.38);
+  
+  --text-primary: #f8fafc;
+  --text-secondary: #b5c2d6;
+  --text-muted: #7f8da5;
+  
+  --accent-primary: #7c7cff;
+  --accent-secondary: #38bdf8;
+  --accent-gradient: linear-gradient(135deg, #7c7cff 0%, #6d5ee8 48%, #38bdf8 100%);
+  --accent-glow: 0 10px 30px rgba(89, 92, 224, 0.34);
+  
+  --tile-bg: linear-gradient(145deg, #21314b, #111c2f);
+  --tile-border: rgba(190, 209, 238, 0.16);
+  --tile-shadow: 0 9px 20px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.11);
+  --arrow-color: #67d4ff;
+  --arrow-gradient: linear-gradient(180deg, #ffffff 0%, #38bdf8 100%);
+  
+  --nav-bg: rgba(10, 13, 20, 0.92);
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+}
+
+/* 2. Theme Light (Easybrain Clean Slate) */
+.theme-light {
+  --bg-primary: #f1f5f9;
+  --bg-secondary: #ffffff;
+  --bg-card: rgba(255, 255, 255, 0.9);
+  --bg-card-solid: #ffffff;
+  --bg-glass: rgba(255, 255, 255, 0.9);
+  --border-color: rgba(0, 0, 0, 0.08);
+  --border-glow: rgba(79, 70, 229, 0.25);
+  
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  
+  --accent-primary: #4f46e5;
+  --accent-secondary: #7c3aed;
+  --accent-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  --accent-glow: 0 0 20px rgba(79, 70, 229, 0.25);
+  
+  --tile-bg: linear-gradient(145deg, #ffffff, #f8fafc);
+  --tile-border: rgba(0, 0, 0, 0.06);
+  --tile-shadow: 0 6px 16px rgba(0, 0, 0, 0.08), inset 0 1px 0 #ffffff;
+  --arrow-color: #4f46e5;
+  --arrow-gradient: linear-gradient(180deg, #6366f1 0%, #4338ca 100%);
+  
+  --nav-bg: rgba(255, 255, 255, 0.95);
+  --success: #059669;
+  --warning: #d97706;
+  --danger: #dc2626;
+}
+
+/* 3. Theme Sakura (Japanese Dream) */
+.theme-sakura {
+  --bg-primary: #2d1822;
+  --bg-secondary: #3d2331;
+  --bg-card: rgba(61, 35, 49, 0.8);
+  --bg-card-solid: #4a2b3c;
+  --bg-glass: rgba(45, 24, 34, 0.9);
+  --border-color: rgba(244, 114, 182, 0.15);
+  --border-glow: rgba(244, 114, 182, 0.4);
+  
+  --text-primary: #fdf2f8;
+  --text-secondary: #fbcfe8;
+  --text-muted: #f9a8d4;
+  
+  --accent-primary: #ec4899;
+  --accent-secondary: #f43f5e;
+  --accent-gradient: linear-gradient(135deg, #f472b6 0%, #ec4899 50%, #e11d48 100%);
+  --accent-glow: 0 0 25px rgba(236, 72, 153, 0.5);
+  
+  --tile-bg: linear-gradient(145deg, #502e41, #381f2d);
+  --tile-border: rgba(244, 114, 182, 0.2);
+  --tile-shadow: 0 8px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  --arrow-color: #f472b6;
+  --arrow-gradient: linear-gradient(180deg, #ffffff 0%, #f472b6 100%);
+  
+  --nav-bg: rgba(45, 24, 34, 0.95);
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #f87171;
+}
+
+/* 4. Theme Sunset (Vibrant Coral Dusk) */
+.theme-sunset {
+  --bg-primary: #1c1326;
+  --bg-secondary: #2a1b3d;
+  --bg-card: rgba(42, 27, 61, 0.8);
+  --bg-card-solid: #382452;
+  --bg-glass: rgba(28, 19, 38, 0.9);
+  --border-color: rgba(249, 115, 22, 0.18);
+  --border-glow: rgba(249, 115, 22, 0.4);
+  
+  --text-primary: #fff7ed;
+  --text-secondary: #fdba74;
+  --text-muted: #fdba74;
+  
+  --accent-primary: #f97316;
+  --accent-secondary: #ef4444;
+  --accent-gradient: linear-gradient(135deg, #fb923c 0%, #ea580c 60%, #c026d3 100%);
+  --accent-glow: 0 0 25px rgba(249, 115, 22, 0.5);
+  
+  --tile-bg: linear-gradient(145deg, #442963, #2b1842);
+  --tile-border: rgba(251, 146, 60, 0.2);
+  --tile-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --arrow-color: #fb923c;
+  --arrow-gradient: linear-gradient(180deg, #ffedd5 0%, #f97316 100%);
+  
+  --nav-bg: rgba(28, 19, 38, 0.95);
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+}
+
+/* 5. Theme Cyberpunk (High-Voltage Neon) */
+.theme-cyberpunk {
+  --bg-primary: #050811;
+  --bg-secondary: #0c1322;
+  --bg-card: rgba(12, 19, 34, 0.85);
+  --bg-card-solid: #131d33;
+  --bg-glass: rgba(5, 8, 17, 0.92);
+  --border-color: rgba(6, 182, 212, 0.25);
+  --border-glow: rgba(6, 182, 212, 0.6);
+  
+  --text-primary: #ecfeff;
+  --text-secondary: #a5f3fc;
+  --text-muted: #67e8f9;
+  
+  --accent-primary: #06b6d4;
+  --accent-secondary: #f43f5e;
+  --accent-gradient: linear-gradient(135deg, #06b6d4 0%, #3b82f6 50%, #f43f5e 100%);
+  --accent-glow: 0 0 30px rgba(6, 182, 212, 0.6);
+  
+  --tile-bg: linear-gradient(145deg, #0f2038, #07111e);
+  --tile-border: rgba(6, 182, 212, 0.35);
+  --tile-shadow: 0 8px 24px rgba(6, 182, 212, 0.15), inset 0 1px 0 rgba(6, 182, 212, 0.3);
+  --arrow-color: #22d3ee;
+  --arrow-gradient: linear-gradient(180deg, #cffafe 0%, #06b6d4 100%);
+  
+  --nav-bg: rgba(5, 8, 17, 0.96);
+  --success: #10b981;
+  --warning: #facc15;
+  --danger: #f43f5e;
+}
