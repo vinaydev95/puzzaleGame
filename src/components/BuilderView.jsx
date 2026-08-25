@@ -33,6 +33,12 @@ export function BuilderView({ onTestPlayCustomLevel }) {
         isSuccess: true,
         text: `100% Solvable! (${res.solution.length} Steps)`
       });
+    } else if (res.status === 'aborted') {
+      soundEngine.playBlocked();
+      setStatusMessage({
+        isSuccess: false,
+        text: 'This puzzle needs more solver time. Simplify it, then check again.'
+      });
     } else {
       soundEngine.playBlocked();
       setStatusMessage({
@@ -46,7 +52,12 @@ export function BuilderView({ onTestPlayCustomLevel }) {
     const res = editor.verifySolvability();
     if (!res.isSolvable) {
       soundEngine.playBlocked();
-      setStatusMessage({ isSuccess: false, text: 'Solve the deadlock before test play' });
+      setStatusMessage({
+        isSuccess: false,
+        text: res.status === 'aborted'
+          ? 'The solver needs more time before this level can be tested.'
+          : 'Solve the deadlock before test play.'
+      });
       return;
     }
     if (onTestPlayCustomLevel) {
@@ -86,7 +97,10 @@ export function BuilderView({ onTestPlayCustomLevel }) {
       setRefresh((r) => r + 1);
     } else {
       soundEngine.playBlocked();
-      setStatusMessage({ isSuccess: false, text: 'That level code is not valid' });
+      setStatusMessage({
+        isSuccess: false,
+        text: editor.lastImportError || 'That level code is not valid.'
+      });
     }
   };
 

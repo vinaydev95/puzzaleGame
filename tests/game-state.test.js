@@ -114,3 +114,43 @@ test('older shallow saves migrate with complete nested defaults', () => {
   assert.equal(state.data.settings.soundEnabled, false);
   assert.equal(state.data.settings.hapticsEnabled, true);
 });
+
+test('unfinished puzzles can be restored safely without sharing mutable board data', () => {
+  const state = freshState();
+  const board = [
+    [{ id: 'resume_arrow', type: 'arrow', direction: 'left' }, null],
+    [null, { id: 'resume_wall', type: 'obstacle', direction: null }]
+  ];
+  const session = {
+    mode: 'campaign',
+    hudTitle: 'Level Seven',
+    hudSubTitle: 'Level 7',
+    levelData: {
+      id: 7,
+      title: 'Level Seven',
+      rows: 2,
+      cols: 2,
+      grid: board
+    },
+    grid: board,
+    initialGrid: board,
+    historyStack: [],
+    elapsedSeconds: 42,
+    mistakes: 1,
+    hintsUsed: 0,
+    moveCount: 3
+  };
+
+  assert.equal(state.saveActivePuzzleSession(session), true);
+  const restored = state.getActivePuzzleSession();
+  assert.equal(restored.elapsedSeconds, 42);
+  assert.equal(restored.grid[0][0].direction, 'left');
+
+  restored.grid[0][0].direction = 'right';
+  assert.equal(state.getActivePuzzleSession().grid[0][0].direction, 'left');
+  assert.equal(new GameStateManager().getActivePuzzleSession().moveCount, 3);
+
+  assert.equal(state.saveActivePuzzleSession({ mode: 'blitz' }), false);
+  state.clearActivePuzzleSession();
+  assert.equal(state.getActivePuzzleSession(), null);
+});

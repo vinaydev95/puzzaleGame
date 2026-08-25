@@ -337,6 +337,13 @@
   color: var(--text-primary);
 }
 
+.focus-rule {
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
 .mission-eyebrow {
   margin-bottom: 3px;
   color: var(--accent-primary);

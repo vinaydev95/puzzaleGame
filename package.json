@@ -5,9 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
-    "build": "vite build",
+    "build": "vite build && node scripts/stamp-service-worker.mjs",
     "preview": "vite preview",
-    "test": "node --test tests/engine.test.js tests/game-state.test.js",
+    "test": "npm run test:logic && npm run test:ui",
+    "test:logic": "node --test tests/engine.test.js tests/game-state.test.js tests/level-editor.test.js",
+    "test:ui": "vitest run",
     "mobile:sync": "npm run build && cap sync",
     "mobile:assets": "capacitor-assets generate --android --ios --iconBackgroundColor \"#070b13\" --iconBackgroundColorDark \"#070b13\" --splashBackgroundColor \"#070b13\" --splashBackgroundColorDark \"#070b13\"",
     "mobile:android": "npm run mobile:sync && cap open android",
@@ -16,8 +18,12 @@
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",
     "@capacitor/cli": "^8.5.0",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^14.6.5",
     "@vitejs/plugin-react": "^4.7.0",
-    "vite": "^6.2.0"
+    "jsdom": "^29.1.1",
+    "vite": "^6.2.0",
+    "vitest": "^4.1.11"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.0",

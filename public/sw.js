@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'arrow-puzzle';
-const CACHE_VERSION = 'v4';
+const CACHE_VERSION = '__BUILD_VERSION__';
 const SHELL_CACHE = `${CACHE_PREFIX}-shell-${CACHE_VERSION}`;
 const ASSET_CACHE = `${CACHE_PREFIX}-assets-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}-runtime-${CACHE_VERSION}`;
@@ -9,6 +9,18 @@ const SHELL_URLS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
+  '/fonts.css',
+  '/fonts/outfit-400.ttf',
+  '/fonts/outfit-500.ttf',
+  '/fonts/outfit-600.ttf',
+  '/fonts/outfit-700.ttf',
+  '/fonts/outfit-800.ttf',
+  '/fonts/outfit-900.ttf',
+  '/fonts/plus-jakarta-sans-400.ttf',
+  '/fonts/plus-jakarta-sans-500.ttf',
+  '/fonts/plus-jakarta-sans-600.ttf',
+  '/fonts/plus-jakarta-sans-700.ttf',
+  '/fonts/plus-jakarta-sans-800.ttf',
   '/icons/icon-48.webp',
   '/icons/icon-72.webp',
   '/icons/icon-96.webp',
@@ -155,7 +167,7 @@ async function handleNavigation(request) {
 
 async function cacheFirst(request) {
   const cache = await caches.open(ASSET_CACHE);
-  const cachedResponse = await cache.match(request);
+  const cachedResponse = await caches.match(request);
   if (cachedResponse) return cachedResponse;
   return fetchAndCache(cache, request);
 }
@@ -185,7 +197,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.pathname.startsWith('/assets/')) {
+  if (
+    url.pathname.startsWith('/assets/') ||
+    url.pathname.startsWith('/fonts/') ||
+    url.pathname === '/fonts.css'
+  ) {
     event.respondWith(cacheFirst(request));
     return;
   }

@@ -14,5 +14,10 @@ export default defineConfig({
     outDir: 'dist',
     assetsDir: 'assets',
     sourcemap: false
+  },
+  test: {
+    environment: 'jsdom',
+    include: ['tests/ui/**/*.test.jsx'],
+    setupFiles: ['./tests/ui/setup.js']
   }
 });

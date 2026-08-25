@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { FaStar } from 'react-icons/fa6';
 import {
   LuUndo2,
@@ -18,8 +18,14 @@ import { SKINS_CATALOG } from '../data/skinsCatalog.js';
 export function BoardView({
   levelData,
   onLevelComplete,
-  onLevelFailed,
-  currentMode = 'campaign'
+  currentMode = 'campaign',
+  hudTitle,
+  hudSubTitle,
+  sessionToken,
+  resumeSession = null,
+  onSessionRestored,
+  onSaveSession,
+  onClearSession
 }) {
   const [grid, setGrid] = useState([]);
   const [initialGrid, setInitialGrid] = useState([]);
@@ -43,29 +49,86 @@ export function BoardView({
   const totalArrowsInitialRef = useRef(0);
   const comboTimerRef = useRef(null);
   const feedbackTimerRef = useRef(null);
+  const hasCompletedRef = useRef(false);
+
+  const canPersistSession = ['campaign', 'daily', 'zen', 'custom'].includes(currentMode);
+
+  const persistSession = useCallback(() => {
+    if (
+      hasCompletedRef.current ||
+      !canPersistSession ||
+      !levelData ||
+      grid.length === 0 ||
+      initialGrid.length === 0
+    ) return;
+    onSaveSession?.({
+      sessionToken,
+      mode: currentMode,
+      hudTitle,
+      hudSubTitle,
+      levelData,
+      grid,
+      initialGrid,
+      historyStack,
+      elapsedSeconds,
+      mistakes,
+      hintsUsed,
+      moveCount,
+      savedAt: Date.now()
+    });
+  }, [
+    canPersistSession,
+    currentMode,
+    elapsedSeconds,
+    grid,
+    historyStack,
+    hintsUsed,
+    hudSubTitle,
+    hudTitle,
+    initialGrid,
+    levelData,
+    mistakes,
+    moveCount,
+    onSaveSession,
+    sessionToken
+  ]);
 
   useEffect(() => {
     if (!levelData) return;
-    const cloned = Solver.cloneGrid(levelData.grid);
+    const isResuming =
+      resumeSession?.mode === currentMode &&
+      resumeSession?.levelData?.id === levelData.id &&
+      Array.isArray(resumeSession.grid) &&
+      Array.isArray(resumeSession.initialGrid);
+    const cloned = Solver.cloneGrid(isResuming ? resumeSession.grid : levelData.grid);
     setGrid(cloned);
-    setInitialGrid(Solver.cloneGrid(levelData.grid));
-    setHistoryStack([]);
+    setInitialGrid(Solver.cloneGrid(isResuming ? resumeSession.initialGrid : levelData.grid));
+    setHistoryStack(
+      isResuming
+        ? resumeSession.historyStack.map((entry) => ({
+          ...entry,
+          gridSnapshot: Solver.cloneGrid(entry.gridSnapshot)
+        }))
+        : []
+    );
     setComboCount(0);
-    setMistakes(0);
-    setHintsUsed(0);
+    setMistakes(isResuming ? resumeSession.mistakes : 0);
+    setHintsUsed(isResuming ? resumeSession.hintsUsed : 0);
     setIsAnimating(false);
     setHintCoords(null);
     setBlockedCoords(null);
     setBlockerCoords(null);
     setFlightPath([]);
-    setMoveCount(0);
-    setElapsedSeconds(0);
+    setMoveCount(isResuming ? resumeSession.moveCount : 0);
+    setElapsedSeconds(isResuming ? resumeSession.elapsedSeconds : 0);
     setHasCompleted(false);
+    hasCompletedRef.current = false;
     setFeedback(null);
     setShowCoachmark(levelData.id === 1 && !gameState.data.hasSeenTutorial);
-    startTimeRef.current = Date.now();
+    startTimeRef.current = Date.now() - (isResuming ? resumeSession.elapsedSeconds * 1000 : 0);
     totalArrowsInitialRef.current = Solver.countRemainingArrows(cloned);
     setRemainingCount(totalArrowsInitialRef.current);
+    if (isResuming) onSessionRestored?.();
   }, [levelData]);
 
   useEffect(() => {
@@ -80,6 +143,24 @@ export function BoardView({
     if (comboTimerRef.current) window.clearTimeout(comboTimerRef.current);
     if (feedbackTimerRef.current) window.clearTimeout(feedbackTimerRef.current);
   }, []);
+
+  useEffect(() => {
+    if (!canPersistSession || grid.length === 0 || initialGrid.length === 0) return undefined;
+    const saveTimeout = window.setTimeout(persistSession, 150);
+    const handlePageExit = () => persistSession();
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') persistSession();
+    };
+
+    window.addEventListener('pagehide', handlePageExit);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.clearTimeout(saveTimeout);
+      window.removeEventListener('pagehide', handlePageExit);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      persistSession();
+    };
+  }, [canPersistSession, grid.length, initialGrid.length, persistSession]);
 
   const showFeedback = (message, tone = 'neutral', duration = 1800) => {
     if (feedbackTimerRef.current) window.clearTimeout(feedbackTimerRef.current);
@@ -223,6 +304,8 @@ export function BoardView({
 
   const handleVictory = (finalCombo = comboCount) => {
     setHasCompleted(true);
+    hasCompletedRef.current = true;
+    onClearSession?.();
     const timeSeconds = Math.max(
       2,
       Math.floor((Date.now() - startTimeRef.current) / 1000)
@@ -345,6 +428,7 @@ export function BoardView({
           <div className="mission-copy">
             <span className="mission-eyebrow">{modeLabels[currentMode] || 'PUZZLE'}</span>
             <strong>{objectiveCopy}</strong>
+            <span className="focus-rule">3 stars: no blocked taps or hints</span>
           </div>
           <div className="mission-metrics">
             <span className="mission-metric" title="Arrows remaining">

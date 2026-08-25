@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { gameState } from './engine/GameState.js';
 import { particleEngine } from './fx/ParticleEngine.js';
 import { soundEngine } from './audio/SoundSynthesizer.js';
@@ -34,11 +34,33 @@ export function App() {
       window.Capacitor?.isNativePlatform?.() === true
   );
   const [refresh, setRefresh] = useState(0);
+  const [resumeSession, setResumeSession] = useState(() => gameState.getActivePuzzleSession());
+  const [isBootstrappingPuzzle, setIsBootstrappingPuzzle] = useState(true);
+  const [boardInstance, setBoardInstance] = useState(0);
+  const [puzzleSessionToken, setPuzzleSessionToken] = useState(0);
 
   const canvasRef = useRef(null);
   const blitzEngineRef = useRef(null);
   const zenAdvanceTimeoutRef = useRef(null);
   const activeSessionStartedRef = useRef(Date.now());
+  const puzzleSessionTokenRef = useRef(0);
+
+  const clearResumableSession = useCallback(() => {
+    puzzleSessionTokenRef.current += 1;
+    setPuzzleSessionToken(puzzleSessionTokenRef.current);
+    gameState.clearActivePuzzleSession();
+    setResumeSession(null);
+  }, []);
+
+  const saveResumableSession = useCallback((session) => {
+    if (session.sessionToken !== puzzleSessionTokenRef.current) return false;
+    gameState.saveActivePuzzleSession(session);
+    return true;
+  }, []);
+
+  const consumeResumedSession = useCallback(() => {
+    setResumeSession(null);
+  }, []);
 
   useEffect(() => {
     document.body.className = gameState.data.currentTheme || 'theme-obsidian';
@@ -49,8 +71,22 @@ export function App() {
     soundEngine.isMuted = gameState.data.settings?.soundEnabled === false;
     soundEngine.hapticsEnabled = gameState.data.settings?.hapticsEnabled !== false;
 
-    const savedLvl = Math.min(CAMPAIGN_LEVELS.length, gameState.data.currentLevel || 1);
-    loadCampaignLevel(savedLvl);
+    const savedPuzzleSession = gameState.getActivePuzzleSession();
+    if (savedPuzzleSession) {
+      const sessionLevelIndex = savedPuzzleSession.mode === 'campaign'
+        ? CAMPAIGN_LEVELS.findIndex((level) => level.id === savedPuzzleSession.levelData.id)
+        : -1;
+      setCurrentMode(savedPuzzleSession.mode);
+      setCurrentLevelIndex(sessionLevelIndex >= 0 ? sessionLevelIndex : 0);
+      setLevelData(savedPuzzleSession.levelData);
+      setHudTitle(savedPuzzleSession.hudTitle);
+      setHudSubTitle(savedPuzzleSession.hudSubTitle);
+      setBoardInstance((instance) => instance + 1);
+    } else {
+      const savedLvl = Math.min(CAMPAIGN_LEVELS.length, gameState.data.currentLevel || 1);
+      loadCampaignLevel(savedLvl);
+    }
+    setIsBootstrappingPuzzle(false);
 
     return () => {
       blitzEngineRef.current?.stop();
@@ -127,6 +163,7 @@ export function App() {
   };
 
   const loadCampaignLevel = (levelId) => {
+    clearResumableSession();
     setCurrentMode('campaign');
     const idx = CAMPAIGN_LEVELS.findIndex((l) => l.id === levelId);
     const targetIdx = idx !== -1
@@ -138,6 +175,7 @@ export function App() {
     const world = CAMPAIGN_WORLDS.find((item) => item.id === level.worldId);
     setCurrentLevelIndex(targetIdx);
     setLevelData(level);
+    setBoardInstance((instance) => instance + 1);
     setHudTitle(level.title || `Level ${level.id}`);
     setHudSubTitle(`Level ${level.id} · ${world?.name || 'Campaign'}`);
     triggerHUDUpdate();
@@ -171,9 +209,11 @@ export function App() {
 
   const handleReplayLevel = () => {
     setModalState({ type: null, data: null });
+    clearResumableSession();
     const current = currentMode === 'campaign' ? CAMPAIGN_LEVELS[currentLevelIndex] : levelData;
     if (current) {
       setLevelData({ ...current });
+      setBoardInstance((instance) => instance + 1);
     }
   };
 
@@ -200,6 +240,7 @@ export function App() {
         );
         const nextBoard = blitzEngineRef.current.getNextBoard();
         setLevelData({ id: 'blitz', title: 'Speed Blitz', ...nextBoard });
+        setBoardInstance((instance) => instance + 1);
       }
       return;
     }
@@ -210,6 +251,7 @@ export function App() {
       zenAdvanceTimeoutRef.current = window.setTimeout(() => {
         const nextZen = ZenInfinite.getInfinitePuzzle(5, 'medium');
         setLevelData({ id: 'zen_inf', title: 'Infinite Zen', ...nextZen });
+        setBoardInstance((instance) => instance + 1);
         zenAdvanceTimeoutRef.current = null;
       }, 1200);
       return;
@@ -257,16 +299,19 @@ export function App() {
 
   const startDailyPuzzle = (puzzle) => {
     if (zenAdvanceTimeoutRef.current) window.clearTimeout(zenAdvanceTimeoutRef.current);
+    clearResumableSession();
     setCurrentMode('daily');
     setActiveTab('play');
     setHudTitle(puzzle.title);
     setHudSubTitle('Daily Logic');
     setLevelData(puzzle);
+    setBoardInstance((instance) => instance + 1);
   };
 
   const startBlitzMode = () => {
     if (zenAdvanceTimeoutRef.current) window.clearTimeout(zenAdvanceTimeoutRef.current);
     blitzEngineRef.current?.stop();
+    clearResumableSession();
     setCurrentMode('blitz');
     setActiveTab('play');
     setHudTitle('Speed Blitz (60s)');
@@ -291,27 +336,32 @@ export function App() {
     blitzEngineRef.current.start();
     const firstBoard = blitzEngineRef.current.getNextBoard();
     setLevelData({ id: 'blitz', title: 'Speed Blitz', ...firstBoard });
+    setBoardInstance((instance) => instance + 1);
   };
 
   const startZenInfinite = () => {
     if (zenAdvanceTimeoutRef.current) window.clearTimeout(zenAdvanceTimeoutRef.current);
     blitzEngineRef.current?.stop();
+    clearResumableSession();
     setCurrentMode('zen');
     setActiveTab('play');
     setHudTitle('Infinite Zen');
     setHudSubTitle('Tranquil Flow');
     const puzzle = ZenInfinite.getInfinitePuzzle(5, 'medium');
     setLevelData({ id: 'zen_inf', title: 'Infinite Zen', ...puzzle });
+    setBoardInstance((instance) => instance + 1);
   };
 
   const startCustomPuzzle = (puzzle) => {
     if (zenAdvanceTimeoutRef.current) window.clearTimeout(zenAdvanceTimeoutRef.current);
     blitzEngineRef.current?.stop();
+    clearResumableSession();
     setCurrentMode('custom');
     setActiveTab('play');
     setHudTitle('Custom Test');
     setHudSubTitle('Player Created');
     setLevelData(puzzle);
+    setBoardInstance((instance) => instance + 1);
   };
 
   const handleTabChange = (tab) => {
@@ -378,12 +428,21 @@ export function App() {
                   canSpin={canSpinDaily}
                 />
 
-                <BoardView
-                  levelData={levelData}
-                  onLevelComplete={handleLevelComplete}
-                  onLevelFailed={() => {}}
-                  currentMode={currentMode}
-                />
+                {!isBootstrappingPuzzle && (
+                  <BoardView
+                    key={boardInstance}
+                    levelData={levelData}
+                    onLevelComplete={handleLevelComplete}
+                    currentMode={currentMode}
+                    hudTitle={hudTitle}
+                    hudSubTitle={hudSubTitle}
+                    sessionToken={puzzleSessionToken}
+                    resumeSession={resumeSession}
+                    onSessionRestored={consumeResumedSession}
+                    onSaveSession={saveResumableSession}
+                    onClearSession={clearResumableSession}
+                  />
+                )}
               </section>
             )}
 

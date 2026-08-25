@@ -5,6 +5,120 @@
 
 const STORAGE_KEY = 'ARROW_PUZZLE_SAVE_DATA_V1';
 const MAX_CAMPAIGN_LEVEL = 100;
+const PUZZLE_SESSION_VERSION = 1;
+const MAX_SESSION_GRID_SIZE = 7;
+const MAX_SESSION_HISTORY = 60;
+const RESUMABLE_MODES = new Set(['campaign', 'daily', 'zen', 'custom']);
+const VALID_DIRECTIONS = new Set(['up', 'right', 'down', 'left']);
+
+function cloneGrid(grid) {
+  return grid.map((row) => row.map((cell) => (cell ? { ...cell } : null)));
+}
+
+function normalizeGrid(grid, rows, cols) {
+  if (!Array.isArray(grid) || grid.length !== rows) return null;
+
+  const normalized = [];
+  for (let r = 0; r < rows; r++) {
+    if (!Array.isArray(grid[r]) || grid[r].length !== cols) return null;
+
+    const row = [];
+    for (let c = 0; c < cols; c++) {
+      const cell = grid[r][c];
+      if (cell === null) {
+        row.push(null);
+        continue;
+      }
+      if (!cell || typeof cell !== 'object') return null;
+
+      if (cell.type === 'obstacle') {
+        row.push({
+          id: typeof cell.id === 'string' ? cell.id : `session_${r}_${c}`,
+          type: 'obstacle',
+          direction: null
+        });
+        continue;
+      }
+
+      if (!VALID_DIRECTIONS.has(cell.direction)) return null;
+      row.push({
+        id: typeof cell.id === 'string' ? cell.id : `session_${r}_${c}`,
+        type: 'arrow',
+        direction: cell.direction,
+        isFrozen: Boolean(cell.isFrozen),
+        isRotator: Boolean(cell.isRotator)
+      });
+    }
+    normalized.push(row);
+  }
+  return normalized;
+}
+
+function normalizePuzzleSession(rawSession) {
+  if (!rawSession || typeof rawSession !== 'object' || !RESUMABLE_MODES.has(rawSession.mode)) {
+    return null;
+  }
+
+  const rawLevel = rawSession.levelData;
+  const rows = Number(rawLevel?.rows);
+  const cols = Number(rawLevel?.cols);
+  if (
+    !Number.isInteger(rows) ||
+    !Number.isInteger(cols) ||
+    rows < 1 ||
+    cols < 1 ||
+    rows > MAX_SESSION_GRID_SIZE ||
+    cols > MAX_SESSION_GRID_SIZE
+  ) {
+    return null;
+  }
+
+  const levelGrid = normalizeGrid(rawLevel.grid, rows, cols);
+  const grid = normalizeGrid(rawSession.grid, rows, cols);
+  const initialGrid = normalizeGrid(rawSession.initialGrid, rows, cols);
+  if (!levelGrid || !grid || !initialGrid) return null;
+
+  const historyStack = Array.isArray(rawSession.historyStack)
+    ? rawSession.historyStack
+      .slice(-MAX_SESSION_HISTORY)
+      .map((entry) => {
+        const snapshot = normalizeGrid(entry?.gridSnapshot, rows, cols);
+        if (!snapshot) return null;
+        return {
+          gridSnapshot: snapshot,
+          r: Number.isInteger(entry.r) ? entry.r : null,
+          c: Number.isInteger(entry.c) ? entry.c : null
+        };
+      })
+      .filter(Boolean)
+    : [];
+
+  const dailyStage = Number(rawLevel.dailyStage);
+  return {
+    version: PUZZLE_SESSION_VERSION,
+    mode: rawSession.mode,
+    hudTitle: typeof rawSession.hudTitle === 'string' ? rawSession.hudTitle : rawLevel.title || 'Arrow Flow',
+    hudSubTitle: typeof rawSession.hudSubTitle === 'string' ? rawSession.hudSubTitle : 'Puzzle in progress',
+    levelData: {
+      id: typeof rawLevel.id === 'string' || typeof rawLevel.id === 'number' ? rawLevel.id : 'resumed',
+      title: typeof rawLevel.title === 'string' ? rawLevel.title : 'Resumed Puzzle',
+      rows,
+      cols,
+      grid: levelGrid,
+      ...(rawLevel.isBoss ? { isBoss: true } : {}),
+      ...(typeof rawLevel.dailyDate === 'string' ? { dailyDate: rawLevel.dailyDate } : {}),
+      ...(Number.isInteger(dailyStage) ? { dailyStage } : {})
+    },
+    grid,
+    initialGrid,
+    historyStack,
+    elapsedSeconds: Math.max(0, Math.floor(Number(rawSession.elapsedSeconds) || 0)),
+    mistakes: Math.max(0, Math.floor(Number(rawSession.mistakes) || 0)),
+    hintsUsed: Math.max(0, Math.floor(Number(rawSession.hintsUsed) || 0)),
+    moveCount: Math.max(0, Math.floor(Number(rawSession.moveCount) || 0)),
+    savedAt: Number.isFinite(rawSession.savedAt) ? rawSession.savedAt : Date.now()
+  };
+}
 
 function deepMerge(base, saved) {
   if (Array.isArray(base)) return Array.isArray(saved) ? saved : base;
@@ -68,6 +182,7 @@ export class GameStateManager {
       dailyQuestProgress: {},
       
       lastLuckySpinDate: null,
+      activePuzzleSession: null,
 
       settings: {
         soundEnabled: true,
@@ -112,6 +227,7 @@ export class GameStateManager {
           MAX_CAMPAIGN_LEVEL,
           Math.max(1, Number(this.data.maxUnlockedLevel) || 1)
         );
+        this.data.activePuzzleSession = normalizePuzzleSession(this.data.activePuzzleSession);
       }
     } catch (e) {
       console.warn('Could not load game save:', e);
@@ -124,6 +240,38 @@ export class GameStateManager {
     } catch (e) {
       console.warn('Could not save game data:', e);
     }
+  }
+
+  // --- Resumable Puzzle Session ---
+
+  getActivePuzzleSession() {
+    const session = normalizePuzzleSession(this.data.activePuzzleSession);
+    return session
+      ? {
+        ...session,
+        levelData: { ...session.levelData, grid: cloneGrid(session.levelData.grid) },
+        grid: cloneGrid(session.grid),
+        initialGrid: cloneGrid(session.initialGrid),
+        historyStack: session.historyStack.map((entry) => ({
+          ...entry,
+          gridSnapshot: cloneGrid(entry.gridSnapshot)
+        }))
+      }
+      : null;
+  }
+
+  saveActivePuzzleSession(session) {
+    const normalized = normalizePuzzleSession(session);
+    if (!normalized) return false;
+    this.data.activePuzzleSession = normalized;
+    this.save();
+    return true;
+  }
+
+  clearActivePuzzleSession() {
+    if (!this.data.activePuzzleSession) return;
+    this.data.activePuzzleSession = null;
+    this.save();
   }
 
   // --- Currencies & Rewards ---
