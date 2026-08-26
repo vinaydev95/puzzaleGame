@@ -237,7 +237,7 @@ export function BoardView({
     soundEngine.playCombo(newCombo - 1);
     soundEngine.playFly(tile.direction);
 
-    // Particle flight trail
+    // Multi-frame continuous rocket flight particles
     const rect = e.currentTarget.getBoundingClientRect();
     const dirMap = {
       up: { dx: 0, dy: -1 },
@@ -246,13 +246,17 @@ export function BoardView({
       left: { dx: -1, dy: 0 }
     };
     const vec = dirMap[tile.direction] || { dx: 0, dy: -1 };
-    particleEngine.spawnArrowTrail(
-      rect.left + rect.width / 2,
-      rect.top + rect.height / 2,
-      vec.dx,
-      vec.dy,
-      gameState.data.equippedTrail
-    );
+    const startX = rect.left + rect.width / 2;
+    const startY = rect.top + rect.height / 2;
+    const equippedTrail = gameState.data.equippedTrail;
+
+    particleEngine.spawnArrowTrail(startX, startY, vec.dx, vec.dy, equippedTrail);
+    setTimeout(() => {
+      particleEngine.spawnArrowTrail(startX + vec.dx * 70, startY + vec.dy * 70, vec.dx, vec.dy, equippedTrail);
+    }, 45);
+    setTimeout(() => {
+      particleEngine.spawnArrowTrail(startX + vec.dx * 180, startY + vec.dy * 180, vec.dx, vec.dy, equippedTrail);
+    }, 100);
 
     setIsAnimating(true);
     const tileElem = e.currentTarget;
@@ -273,7 +277,7 @@ export function BoardView({
       } else if (newCombo >= 3) {
         showFeedback(`${newCombo} arrow flow — keep the rhythm!`, 'success', 1200);
       }
-    }, 220);
+    }, 250);
   };
 
   const executeBlocked = (r, c, blockedBy = null) => {
@@ -481,6 +485,7 @@ export function BoardView({
       >
         {grid.map((row, r) =>
           row.map((cell, c) => {
+            const tileIdx = r * cols + c;
             const isFlightPath = flightPath.some((coord) => coord.r === r && coord.c === c);
             const isBlocker = blockerCoords?.r === r && blockerCoords?.c === c;
             if (cell && cell.type === 'obstacle') {
@@ -488,6 +493,7 @@ export function BoardView({
                 <div
                   key={`${r}-${c}`}
                   className={`tile-cell ${isBlocker ? 'path-blocker' : ''}`}
+                  style={{ '--tile-idx': tileIdx }}
                   role="img"
                   aria-label={`Obstacle at row ${r + 1}, column ${c + 1}`}
                 >
@@ -519,6 +525,7 @@ export function BoardView({
                   type="button"
                   key={`${r}-${c}`}
                   className={`tile-cell ${isBlocker ? 'path-blocker' : ''}`}
+                  style={{ '--tile-idx': tileIdx }}
                   onClick={(e) => handleTileClick(r, c, e)}
                   disabled={isAnimating}
                   aria-label={`${cell.isFrozen ? 'Frozen ' : ''}${cell.isRotator ? 'Rotating ' : ''}arrow pointing ${cell.direction}, row ${r + 1}, column ${c + 1}`}
@@ -564,6 +571,7 @@ export function BoardView({
               <div
                 key={`${r}-${c}`}
                 className={`tile-cell empty ${isFlightPath ? 'flight-path-cell' : ''}`}
+                style={{ '--tile-idx': tileIdx }}
                 aria-hidden="true"
               />
             );

@@ -22,7 +22,8 @@ class ParticleEngine {
     this.ctx = this.canvas.getContext('2d');
     this.resize();
     window.addEventListener('resize', () => this.resize());
-    this.render();
+    this.initAmbientParticles();
+    this.startLoop();
   }
 
   resize() {
@@ -34,13 +35,31 @@ class ParticleEngine {
     }
   }
 
+  initAmbientParticles() {
+    if (this.prefersReducedMotion) return;
+    this.ambientParticles = [];
+    const count = Math.min(25, Math.floor(window.innerWidth / 20));
+    for (let i = 0; i < count; i++) {
+      this.ambientParticles.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        radius: 1 + Math.random() * 2.2,
+        alpha: 0.15 + Math.random() * 0.35,
+        speedY: -(0.15 + Math.random() * 0.3),
+        driftPhase: Math.random() * Math.PI * 2,
+        driftSpeed: 0.008 + Math.random() * 0.012,
+        color: Math.random() > 0.4 ? 'rgba(124, 124, 255, ' : 'rgba(56, 189, 248, '
+      });
+    }
+  }
+
   startLoop() {
     if (this.isRunning) return;
     this.isRunning = true;
     const loop = () => {
       this.update();
       this.render();
-      if (this.particles.length > 0 || this.floatingTexts.length > 0) {
+      if (this.particles.length > 0 || this.floatingTexts.length > 0 || this.ambientParticles.length > 0) {
         requestAnimationFrame(loop);
       } else {
         this.isRunning = false;
@@ -126,6 +145,18 @@ class ParticleEngine {
   }
 
   update() {
+    // Update ambient particles
+    for (const p of this.ambientParticles) {
+      p.y += p.speedY;
+      p.driftPhase += p.driftSpeed;
+      p.x += Math.sin(p.driftPhase) * 0.4;
+
+      if (p.y < -10) {
+        p.y = window.innerHeight + 10;
+        p.x = Math.random() * window.innerWidth;
+      }
+    }
+
     // Update active particles
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
@@ -158,6 +189,16 @@ class ParticleEngine {
   render() {
     if (!this.ctx) return;
     this.ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+    // Draw ambient background particles
+    for (const p of this.ambientParticles) {
+      this.ctx.save();
+      this.ctx.fillStyle = `${p.color}${p.alpha})`;
+      this.ctx.beginPath();
+      this.ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      this.ctx.fill();
+      this.ctx.restore();
+    }
 
     // Draw particles
     for (const p of this.particles) {

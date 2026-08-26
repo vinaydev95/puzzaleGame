@@ -16,34 +16,37 @@ import { Modals } from './components/Modals.jsx';
 import { BlitzMode } from './modes/BlitzMode.js';
 import { ZenInfinite } from './modes/ZenInfinite.js';
 import { DailyChallengeManager } from './modes/DailyChallenge.js';
+import { useAppLifecycle } from './hooks/useAppLifecycle.js';
+import { useHashRouting } from './hooks/useHashRouting.js';
 
 export function App() {
-  const [activeTab, setActiveTab] = useState('play');
+  const [activeTab, setActiveTab] = useHashRouting('play');
   const [currentMode, setCurrentMode] = useState('campaign'); // 'campaign' | 'daily' | 'blitz' | 'zen' | 'custom'
   const [currentLevelIndex, setCurrentLevelIndex] = useState(0);
   const [levelData, setLevelData] = useState(() => CAMPAIGN_LEVELS[0]);
   const [hudTitle, setHudTitle] = useState('First Steps');
   const [hudSubTitle, setHudSubTitle] = useState('Level 1 · Zen Meadow');
   const [modalState, setModalState] = useState({ type: null, data: null });
-  const [installPrompt, setInstallPrompt] = useState(null);
-  const [applyAppUpdate, setApplyAppUpdate] = useState(null);
-  const [isInstalled, setIsInstalled] = useState(
-    () =>
-      window.matchMedia?.('(display-mode: standalone)').matches ||
-      window.navigator.standalone === true ||
-      window.Capacitor?.isNativePlatform?.() === true
-  );
   const [refresh, setRefresh] = useState(0);
   const [resumeSession, setResumeSession] = useState(() => gameState.getActivePuzzleSession());
   const [isBootstrappingPuzzle, setIsBootstrappingPuzzle] = useState(true);
   const [boardInstance, setBoardInstance] = useState(0);
   const [puzzleSessionToken, setPuzzleSessionToken] = useState(0);
 
+  const { applyAppUpdate, isInstalled, handleInstallApp } = useAppLifecycle();
+
   const canvasRef = useRef(null);
   const blitzEngineRef = useRef(null);
   const zenAdvanceTimeoutRef = useRef(null);
-  const activeSessionStartedRef = useRef(Date.now());
   const puzzleSessionTokenRef = useRef(0);
+  const autoAdvanceTimeoutRef = useRef(null);
+
+  const clearAutoAdvanceTimer = useCallback(() => {
+    if (autoAdvanceTimeoutRef.current) {
+      window.clearTimeout(autoAdvanceTimeoutRef.current);
+      autoAdvanceTimeoutRef.current = null;
+    }
+  }, []);
 
   const clearResumableSession = useCallback(() => {
     puzzleSessionTokenRef.current += 1;
@@ -63,13 +66,9 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    document.body.className = gameState.data.currentTheme || 'theme-obsidian';
     if (canvasRef.current) {
       particleEngine.init(canvasRef.current);
     }
-
-    soundEngine.isMuted = gameState.data.settings?.soundEnabled === false;
-    soundEngine.hapticsEnabled = gameState.data.settings?.hapticsEnabled !== false;
 
     const savedPuzzleSession = gameState.getActivePuzzleSession();
     if (savedPuzzleSession) {
@@ -91,70 +90,7 @@ export function App() {
     return () => {
       blitzEngineRef.current?.stop();
       if (zenAdvanceTimeoutRef.current) window.clearTimeout(zenAdvanceTimeoutRef.current);
-    };
-  }, []);
-
-  useEffect(() => {
-    let updateRequested = false;
-    const handleUpdateAvailable = (event) => {
-      const applyUpdate = event.detail?.applyUpdate;
-      if (typeof applyUpdate === 'function') {
-        setApplyAppUpdate(() => () => {
-          updateRequested = true;
-          applyUpdate();
-        });
-      }
-    };
-    const handleUpdated = () => {
-      if (updateRequested) window.location.reload();
-    };
-    window.addEventListener('arrow-puzzle:sw-update-available', handleUpdateAvailable);
-    window.addEventListener('arrow-puzzle:sw-updated', handleUpdated);
-    return () => {
-      window.removeEventListener('arrow-puzzle:sw-update-available', handleUpdateAvailable);
-      window.removeEventListener('arrow-puzzle:sw-updated', handleUpdated);
-    };
-  }, []);
-
-  useEffect(() => {
-    const handleBeforeInstall = (event) => {
-      event.preventDefault();
-      setInstallPrompt(event);
-    };
-    const handleInstalled = () => {
-      setInstallPrompt(null);
-      setIsInstalled(true);
-    };
-    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
-    window.addEventListener('appinstalled', handleInstalled);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
-      window.removeEventListener('appinstalled', handleInstalled);
-    };
-  }, []);
-
-  useEffect(() => {
-    const recordActiveTime = () => {
-      const now = Date.now();
-      const seconds = Math.max(0, Math.floor((now - activeSessionStartedRef.current) / 1000));
-      if (seconds > 0) {
-        gameState.data.stats.totalPlayTime = (gameState.data.stats.totalPlayTime || 0) + seconds;
-        gameState.save();
-      }
-      activeSessionStartedRef.current = now;
-    };
-
-    const handleVisibility = () => {
-      if (document.visibilityState === 'hidden') recordActiveTime();
-      else activeSessionStartedRef.current = Date.now();
-    };
-
-    document.addEventListener('visibilitychange', handleVisibility);
-    window.addEventListener('pagehide', recordActiveTime);
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('pagehide', recordActiveTime);
-      recordActiveTime();
+      if (autoAdvanceTimeoutRef.current) window.clearTimeout(autoAdvanceTimeoutRef.current);
     };
   }, []);
 
@@ -163,6 +99,7 @@ export function App() {
   };
 
   const loadCampaignLevel = (levelId) => {
+    clearAutoAdvanceTimer();
     clearResumableSession();
     setCurrentMode('campaign');
     const idx = CAMPAIGN_LEVELS.findIndex((l) => l.id === levelId);
@@ -182,6 +119,7 @@ export function App() {
   };
 
   const handleNextLevel = () => {
+    clearAutoAdvanceTimer();
     if (currentMode === 'daily') {
       setModalState({ type: null, data: null });
       loadCampaignLevel(gameState.data.currentLevel);
@@ -208,6 +146,7 @@ export function App() {
   };
 
   const handleReplayLevel = () => {
+    clearAutoAdvanceTimer();
     setModalState({ type: null, data: null });
     clearResumableSession();
     const current = currentMode === 'campaign' ? CAMPAIGN_LEVELS[currentLevelIndex] : levelData;
@@ -218,6 +157,11 @@ export function App() {
   };
 
   const handleCloseModal = () => {
+    clearAutoAdvanceTimer();
+    if (modalState.type === 'victory') {
+      handleNextLevel();
+      return;
+    }
     if (modalState.type === 'dailyVictory') {
       loadCampaignLevel(gameState.data.currentLevel);
       setActiveTab('daily');
@@ -295,6 +239,12 @@ export function App() {
     });
 
     triggerHUDUpdate();
+
+    // Auto-advance to next level after 2.4 seconds so the game flows continuously
+    clearAutoAdvanceTimer();
+    autoAdvanceTimeoutRef.current = window.setTimeout(() => {
+      handleNextLevel();
+    }, 2400);
   };
 
   const startDailyPuzzle = (puzzle) => {
@@ -380,21 +330,7 @@ export function App() {
     setActiveTab(tab);
   };
 
-  const handleInstallApp = async () => {
-    if (isInstalled) return;
-    if (!installPrompt) {
-      setModalState({ type: 'install', data: null });
-      return;
-    }
-    await installPrompt.prompt();
-    const choice = await installPrompt.userChoice;
-    setInstallPrompt(null);
-    if (choice.outcome === 'accepted') {
-      setIsInstalled(true);
-    } else {
-      setModalState({ type: 'install', data: null });
-    }
-  };
+  const onInstallApp = () => handleInstallApp(setModalState);
 
   const todayKey = DailyChallengeManager.getTodayDateString();
   const completedDailyStages = gameState.data.dailyCompletedStages?.[todayKey] || [];
@@ -480,7 +416,7 @@ export function App() {
                   onStartInfinite={startZenInfinite}
                   onOpenBuilder={() => setActiveTab('builder')}
                   onOpenPass={() => setActiveTab('pass')}
-                  onInstallApp={handleInstallApp}
+                  onInstallApp={onInstallApp}
                   isInstalled={isInstalled}
                 />
               </section>

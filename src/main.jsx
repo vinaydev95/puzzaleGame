@@ -1,6 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.jsx';
+import { ErrorBoundary } from './components/ErrorBoundary.jsx';
 
 // Import all styles through Vite's CSS pipeline
 import './styles/main.css';
@@ -13,7 +14,20 @@ import './styles/modals.css';
 const rootElement = document.getElementById('root');
 if (rootElement) {
   const root = createRoot(rootElement);
-  root.render(<App />);
+  root.render(
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
+  );
+
+  // Remove splash screen after React mounts
+  requestAnimationFrame(() => {
+    const splash = document.getElementById('splash-screen');
+    if (splash) {
+      splash.classList.add('splash-exit');
+      splash.addEventListener('animationend', () => splash.remove(), { once: true });
+    }
+  });
 }
 
 /**

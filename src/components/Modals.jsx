@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { FaCoins, FaStar, FaGem, FaDice, FaTrophy } from 'react-icons/fa6';
-import { LuX, LuBrain, LuSettings } from 'react-icons/lu';
+import { LuX, LuBrain, LuSettings, LuSparkles } from 'react-icons/lu';
 import { CAMPAIGN_LEVELS } from '../data/campaignLevels.js';
 import { gameState } from '../engine/GameState.js';
 import { soundEngine } from '../audio/SoundSynthesizer.js';
@@ -184,9 +184,9 @@ export function Modals({
 
         {modalType === 'victory' && modalData && (
           <div>
-            <div style={{ fontSize: '2.2rem', marginTop: '4px' }}>🎉</div>
+            <div className="victory-emoji">🎉</div>
             <span className="modal-kicker">FLOW COMPLETE</span>
-            <h2 style={{ fontSize: '1.6rem', marginTop: '4px' }}>Beautifully solved</h2>
+            <h2 className="victory-heading">Beautifully solved</h2>
             <div className="hud-sub-title">
               Level {modalData.levelId} Solved in {modalData.timeSeconds}s
             </div>
@@ -204,13 +204,13 @@ export function Modals({
 
             <div className="iq-meter-box">
               <div className="iq-score-title">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <div className="iq-title-row">
                   <LuBrain size={20} />
                   <span>Logic flow rating</span>
                 </div>
                 <span className="iq-score-value">
                   {modalData.rewards?.newBrainScore || gameState.data.brainScore}{' '}
-                  <small style={{ fontSize: '0.8rem', color: '#10b981' }}>
+                  <small className="iq-gain-badge">
                     (+{modalData.rewards?.iqGain ?? 15})
                   </small>
                 </span>
@@ -254,11 +254,11 @@ export function Modals({
               <p className="mastery-note">Best reward already secured — replay for a faster personal best.</p>
             )}
 
-            <div style={{ display: 'flex', gap: '12px', width: '100%' }}>
-              <button className="btn-secondary" style={{ flex: 1 }} onClick={onReplayLevel}>
+            <div className="victory-action-row">
+              <button className="btn-secondary" onClick={onReplayLevel}>
                 Replay
               </button>
-              <button className="btn-primary" style={{ flex: 2 }} onClick={onNextLevel}>
+              <button className="btn-primary" onClick={onNextLevel}>
                 Next Level →
               </button>
             </div>
@@ -292,7 +292,7 @@ export function Modals({
               {!modalData.rewards?.alreadyCompleted && (
                 <button className="btn-secondary" onClick={onReplayLevel}>Replay</button>
               )}
-              <button className="btn-primary" style={modalData.rewards?.alreadyCompleted ? { gridColumn: '1 / -1' } : undefined} onClick={onNextLevel}>Back to daily</button>
+              <button className={`btn-primary ${modalData.rewards?.alreadyCompleted ? 'daily-back-full' : ''}`} onClick={onNextLevel}>Back to daily</button>
             </div>
           </div>
         )}
@@ -358,7 +358,7 @@ export function Modals({
 
         {modalType === 'wheel' && (
           <div>
-            <h2 style={{ fontSize: '1.5rem' }}>Daily Lucky Spin</h2>
+            <h2 className="modal-heading">Daily Lucky Spin</h2>
             <div className="hud-sub-title">Spin for Coins, Zen Stars & Cosmic Gems!</div>
 
             <div className="wheel-container">
@@ -378,7 +378,7 @@ export function Modals({
               </button>
             </div>
 
-            <div style={{ fontWeight: 800, color: '#10b981', minHeight: '24px' }} aria-live="polite">
+            <div className="wheel-payout-text" aria-live="polite">
               {wheelPayout}
             </div>
           </div>
@@ -386,7 +386,7 @@ export function Modals({
 
         {modalType === 'levels' && (
           <div>
-            <h2 style={{ fontSize: '1.5rem' }}>Select Level</h2>
+            <h2 className="modal-heading">Select Level</h2>
             <div className="hud-sub-title">100+ Handcrafted & Boss Challenges</div>
 
             <div className="level-select-grid">
@@ -413,7 +413,7 @@ export function Modals({
                       <span className={`level-star-micro ${stars >= 3 ? 'filled' : ''}`}>★</span>
                     </div>
                     {lvl.isBoss && (
-                      <span style={{ fontSize: '0.6rem', color: '#ef4444', fontWeight: 800 }}>
+                      <span className="boss-badge">
                         BOSS
                       </span>
                     )}
@@ -426,15 +426,14 @@ export function Modals({
 
         {modalType === 'settings' && (
           <div>
-            <h2 style={{ fontSize: '1.5rem' }}>Game Settings</h2>
+            <h2 className="modal-heading">Game Settings</h2>
             <div className="hud-sub-title">Audio, Haptics & Relax Mode</div>
 
-            <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '12px', margin: '16px 0' }}>
+            <div className="settings-list">
               <div className="pass-tier-row">
                 <span>🔊 Sound Effects</span>
                 <button
-                  className="btn-secondary"
-                  style={{ padding: '6px 16px' }}
+                  className="btn-secondary settings-toggle-btn"
                   onClick={() => {
                     const isMuted = soundEngine.toggleMute();
                     gameState.data.settings.soundEnabled = !isMuted;
@@ -451,8 +450,7 @@ export function Modals({
               <div className="pass-tier-row">
                 <span>📳 Haptic Vibrations</span>
                 <button
-                  className="btn-secondary"
-                  style={{ padding: '6px 16px' }}
+                  className="btn-secondary settings-toggle-btn"
                   onClick={() => {
                     soundEngine.hapticsEnabled = !soundEngine.hapticsEnabled;
                     gameState.data.settings.hapticsEnabled = soundEngine.hapticsEnabled;
@@ -468,14 +466,13 @@ export function Modals({
 
               <div className="pass-tier-row">
                 <div>
-                  <div style={{ fontWeight: 700 }}>🧘 Relaxed Zen Mode</div>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                  <div className="zen-mode-title">🧘 Relaxed Zen Mode</div>
+                  <div className="zen-mode-desc">
                     Blocked taps do not reduce focus stars
                   </div>
                 </div>
                 <button
-                  className="btn-secondary"
-                  style={{ padding: '6px 16px' }}
+                  className="btn-secondary settings-toggle-btn"
                   onClick={() => {
                     gameState.data.isZenMode = !gameState.data.isZenMode;
                     gameState.save();
@@ -497,7 +494,7 @@ export function Modals({
               </div>
             </div>
 
-            <button className="btn-primary" style={{ width: '100%' }} onClick={onClose}>
+            <button className="btn-primary settings-done-btn" onClick={onClose}>
               Done
             </button>
           </div>

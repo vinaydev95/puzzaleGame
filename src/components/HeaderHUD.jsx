@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { FaCoins } from 'react-icons/fa6';
 import { LuGift, LuSettings } from 'react-icons/lu';
 
@@ -11,6 +11,18 @@ export function HeaderHUD({
   onOpenLevelSelect,
   canSpin = true
 }) {
+  const [isPopping, setIsPopping] = useState(false);
+  const prevCoinsRef = useRef(coins);
+
+  useEffect(() => {
+    if (prevCoinsRef.current !== coins) {
+      setIsPopping(true);
+      const timer = setTimeout(() => setIsPopping(false), 400);
+      prevCoinsRef.current = coins;
+      return () => clearTimeout(timer);
+    }
+  }, [coins]);
+
   return (
     <header id="header-hud" className="hud-bar">
       <button
@@ -32,7 +44,7 @@ export function HeaderHUD({
       </button>
 
       <div className="hud-right">
-        <div className="hud-pill hud-coin-pill" id="hud-coins" title="Coins">
+        <div className={`hud-pill hud-coin-pill ${isPopping ? 'anim-pop' : ''}`} id="hud-coins" title="Coins">
           <FaCoins color="#fbbf24" size={15} />
           <span>{coins}</span>
         </div>
